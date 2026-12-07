@@ -569,3 +569,71 @@ async def consultar_historial_inscripciones(
 ):
     return await cu17.consultar_historial(sesion, usuario, ci_estudiante=ci)
 
+
+# ============================================================
+# CU31 - GESTIONAR CALENDARIO ESCOLAR
+# ============================================================
+
+from app.paquetes.academico.casos_uso import cu31_gestionar_calendario as cu31
+from app.paquetes.academico.schemas import (
+    EventoCalendarioActualizar,
+    EventoCalendarioCrear,
+    EventoCalendarioSalida,
+)
+
+
+@router.get(
+    "/calendario/eventos",
+    response_model=list[EventoCalendarioSalida],
+    summary="CU31 - Listar eventos del calendario escolar",
+)
+async def listar_eventos_calendario(
+    _: Usuario,
+    sesion: Sesion,
+    id_gestion: int | None = None,
+    mes: int | None = None,
+    anio: int | None = None,
+):
+    return await cu31.listar(sesion, id_gestion=id_gestion, mes=mes, anio=anio)
+
+
+@router.post(
+    "/calendario/eventos",
+    response_model=EventoCalendarioSalida,
+    status_code=status.HTTP_201_CREATED,
+    summary="CU31 - Registrar evento del calendario (solo administrador)",
+)
+async def crear_evento_calendario(
+    datos: EventoCalendarioCrear,
+    usuario: Administrador,
+    sesion: Sesion,
+):
+    return await cu31.crear(sesion, datos, usuario.id_usuario)
+
+
+@router.put(
+    "/calendario/eventos/{id_evento}",
+    response_model=EventoCalendarioSalida,
+    summary="CU31 - Modificar evento del calendario (solo administrador)",
+)
+async def actualizar_evento_calendario(
+    datos: EventoCalendarioActualizar,
+    _: Administrador,
+    sesion: Sesion,
+    id_evento: int,
+):
+    return await cu31.actualizar(sesion, id_evento, datos)
+
+
+@router.delete(
+    "/calendario/eventos/{id_evento}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="CU31 - Eliminar evento del calendario (solo administrador)",
+)
+async def eliminar_evento_calendario(
+    _: Administrador,
+    sesion: Sesion,
+    id_evento: int,
+):
+    await cu31.eliminar(sesion, id_evento)
+

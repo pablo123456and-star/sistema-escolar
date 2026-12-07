@@ -1139,3 +1139,104 @@ async def historial_inscripciones_cu17(sesion: AsyncSession, ci: str):
     res = await sesion.execute(text(sql), {"ci": ci})
     return res.all()
 
+
+
+# ============================================================
+# CU31 - GESTIONAR CALENDARIO ESCOLAR
+# ============================================================
+
+
+async def listar_eventos_cu31(sesion: AsyncSession, id_gestion: int, desde=None, hasta=None):
+    filtros = ["id_gestion_evento = :g"]
+    params = {"g": id_gestion}
+    if desde:
+        filtros.append("fecha_fin_evento >= :desde")
+        params["desde"] = desde
+    if hasta:
+        filtros.append("fecha_inicio_evento <= :hasta")
+        params["hasta"] = hasta
+    where = " AND ".join(filtros)
+    return (
+        await sesion.execute(
+            text(f"""SELECT id_evento, titulo, tipo_evento, fecha_inicio_evento, fecha_fin_evento,
+                            descripcion_evento, id_gestion_evento, id_usuario_creador
+                       FROM evento_calendario
+                      WHERE {where}
+                      ORDER BY fecha_inicio_evento, id_evento""" ),
+            params,
+        )
+    ).all()
+
+
+async def obtener_evento_cu31(sesion: AsyncSession, id_evento: int):
+    return (
+        await sesion.execute(
+            text("""SELECT id_evento, titulo, tipo_evento, fecha_inicio_evento, fecha_fin_evento,
+                           descripcion_evento, id_gestion_evento, id_usuario_creador
+                      FROM evento_calendario WHERE id_evento = :id"""),
+            {"id": id_evento},
+        )
+    ).one_or_none()
+
+
+async def crear_evento_cu31(sesion: AsyncSession, datos: dict) -> int:
+    return await sesion.scalar(
+        text("""INSERT INTO evento_calendario
+                    (titulo, tipo_evento, fecha_inicio_evento, fecha_fin_evento, descripcion_evento, id_gestion_evento, id_usuario_creador)
+                VALUES (:titulo, :tipo_evento, :fecha_inicio_evento, :fecha_fin_evento, :descripcion_evento, :id_gestion_evento, :id_usuario_creador)
+                RETURNING id_evento"""),
+        datos,
+    )
+
+
+async def actualizar_evento_cu31(sesion: AsyncSession, id_evento: int, datos: dict) -> None:
+    await sesion.execute(
+        text("""UPDATE evento_calendario
+                   SET titulo = :titulo,
+                       tipo_evento = :tipo_evento,
+                       fecha_inicio_evento = :fecha_inicio_evento,
+                       fecha_fin_evento = :fecha_fin_evento,
+                       descripcion_evento = :descripcion_evento,
+                       actualizado_en = now()
+                 WHERE id_evento = :id"""),
+        {**datos, "id": id_evento},
+    )
+
+
+async def eliminar_evento_cu31(sesion: AsyncSession, id_evento: int) -> None:
+    await sesion.execute(text("DELETE FROM evento_calendario WHERE id_evento = :id"), {"id": id_evento})
+
+
+async def solapamiento_no_clases_cu31(sesion: AsyncSession, id_gestion: int, inicio, fin, excepto: int | None = None):
+    """Feriado/vacaciones que se solapa con el rango dado (None si no hay)."""
+    return await sesion.scalar(
+        text("""SELECT titulo FROM evento_calendario
+                 WHERE id_gestion_evento = :g
+                   AND tipo_evento IN ('feriado', 'vacaciones')
+                   AND fecha_inicio_evento <= :fin
+                   AND fecha_fin_evento >= :ini
+                   AND (CAST(:ex AS INTEGER) IS NULL OR id_evento <> :ex)
+                 LIMIT 1"""),
+        {"g": id_gestion, "ini": inicio, "fin": fin, "ex": excepto},
+    )
+
+
+async def evento_no_clase_en_fecha_cu31(sesion: AsyncSession, fecha):
+    """Tipo de evento (feriado/vacaciones) activo en la fecha, o None."""
+    return await sesion.scalar(
+        text("""SELECT tipo_evento FROM evento_calendario
+                 WHERE tipo_evento IN ('feriado', 'vacaciones')
+                   AND fecha_inicio_evento <= :f
+                   AND fecha_fin_evento >= :f
+                 ORDER BY tipo_evento
+                 LIMIT 1"""),
+        {"f": fecha},
+    )
+
+
+async def asistencia_en_rango_cu31(sesion: AsyncSession, inicio, fin) -> int:
+    return await sesion.scalar(
+        text("""SELECT count(*) FROM asistencia
+                 WHERE fecha_asistencia >= :ini AND fecha_asistencia <= :fin"""),
+        {"ini": inicio, "fin": fin},
+    ) or 0

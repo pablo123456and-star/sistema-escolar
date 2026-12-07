@@ -459,3 +459,37 @@ export type HistorialEstudianteSalida = {
   inscripciones: HistorialInscripcionItem[]
 }
 
+
+
+// ============================================================
+// CU31 - GESTIONAR CALENDARIO ESCOLAR
+// ============================================================
+
+export type TipoEventoCalendario = 'feriado' | 'vacaciones' | 'examenes' | 'acto' | 'reunion' | 'otro'
+
+export type EventoCalendario = {
+  id_evento: number
+  titulo: string
+  tipo_evento: TipoEventoCalendario
+  fecha_inicio_evento: string
+  fecha_fin_evento: string
+  descripcion_evento: string | null
+  id_gestion_evento: number
+  id_usuario_creador: number
+}
+
+export const esquemaEventoCalendario = z
+  .object({
+    titulo: z.string().trim().min(1, 'Ingrese el t?tulo').max(150, 'M?ximo 150 caracteres'),
+    tipo_evento: z.enum(['feriado', 'vacaciones', 'examenes', 'acto', 'reunion', 'otro']),
+    fecha_inicio_evento: z.string().min(1, 'Ingrese la fecha de inicio'),
+    fecha_fin_evento: z.string().min(1, 'Ingrese la fecha de fin'),
+    descripcion_evento: z.string().trim().max(1000).optional().or(z.literal('')),
+    id_gestion: z.number().int().positive().optional(),
+  })
+  .refine((d) => !d.fecha_inicio_evento || !d.fecha_fin_evento || d.fecha_fin_evento >= d.fecha_inicio_evento, {
+    path: ['fecha_fin_evento'],
+    message: 'La fecha de fin no puede ser anterior a la fecha de inicio',
+  })
+
+export type DatosEventoCalendario = z.infer<typeof esquemaEventoCalendario>

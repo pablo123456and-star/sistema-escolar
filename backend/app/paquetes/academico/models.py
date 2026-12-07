@@ -1,11 +1,6 @@
-"""
+﻿"""
 Modelos SQLAlchemy (ORM) del paquete academico (compartido).
-
-Tablas (lectura y escritura): nivel_educativo, grado, curso, materia, materia_grado, asignacion_profesor_clase, gestion, periodo, dimension_evaluacion, inscripcion.
-Vistas (solo lectura): v_curso.
-
-Gestion, curso e inscripcion los usa también el CU06 para inscribir al
-estudiante en el mismo paso. Nivel, grado y curso los administra el CU12.
+...
 """
 from datetime import date, datetime
 from decimal import Decimal
@@ -112,3 +107,25 @@ class AsignacionProfesorClase(Base):
     id_aula_asignacion: Mapped[int] = mapped_column(Integer, nullable=False)
     id_gestion_asignacion: Mapped[int] = mapped_column(ForeignKey("gestion.id_gestion"), nullable=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+# ============================================================
+# CU31 - GESTIONAR CALENDARIO ESCOLAR
+# ============================================================
+
+
+class EventoCalendario(Base):
+    """Evento del calendario escolar (feriado, vacaciones, examen, etc.)."""
+
+    __tablename__ = "evento_calendario"
+
+    id_evento: Mapped[int] = mapped_column(Integer, primary_key=True)
+    titulo: Mapped[str] = mapped_column(String(150), nullable=False)
+    tipo_evento: Mapped[str] = mapped_column(String(20), nullable=False)
+    fecha_inicio_evento: Mapped[date] = mapped_column(nullable=False)
+    fecha_fin_evento: Mapped[date] = mapped_column(nullable=False)
+    descripcion_evento: Mapped[str | None] = mapped_column(Text)
+    id_gestion_evento: Mapped[int] = mapped_column(ForeignKey("gestion.id_gestion"), nullable=False)
+    id_usuario_creador: Mapped[int] = mapped_column(ForeignKey("usuario.id_usuario"), nullable=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

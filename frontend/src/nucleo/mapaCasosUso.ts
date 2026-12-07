@@ -39,6 +39,7 @@ export const PAQUETES: Paquete[] = [
       { codigo: 'CU15', nombre: 'Gestionar gestión académica (año lectivo)', ruta: '/academico/gestiones' },
       { codigo: 'CU16', nombre: 'Inscribir estudiante en gestión académica', ruta: '/academico/inscripciones' },
       { codigo: 'CU17', nombre: 'Consultar historial de inscripciones', ruta: '/academico/cu17' },
+      { codigo: 'CU31', nombre: 'Gestionar calendario escolar', ruta: '/academico/calendario' },
     ],
   },
   {

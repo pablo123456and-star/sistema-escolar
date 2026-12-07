@@ -558,6 +558,41 @@ export const useGuardarDimensiones = () =>
 export const useCerrarGestion = () =>
   useMutacionGestion((id: number) => api<CierreGestion>(`${RUTA_ACADEMICO}/gestiones/${id}/cerrar`, { metodo: 'POST' }))
 
+// ============================================================
+// CU31 - GESTIONAR CALENDARIO ESCOLAR
+// ============================================================
+
+import type { DatosEventoCalendario, EventoCalendario } from './schemas'
+
+export type FiltrosCalendario = { id_gestion?: number; mes?: number; anio?: number }
+
+export function useEventosCalendario(filtros: FiltrosCalendario) {
+  return useQuery({
+    queryKey: ['academico', 'calendario', filtros],
+    queryFn: () => api<EventoCalendario[]>(`${RUTA_ACADEMICO}/calendario/eventos`, { params: filtros }),
+  })
+}
+
+export function useGuardarEventoCalendario() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id?: number; datos: DatosEventoCalendario }) =>
+      api<EventoCalendario>(id ? `${RUTA_ACADEMICO}/calendario/eventos/${id}` : `${RUTA_ACADEMICO}/calendario/eventos`, {
+        metodo: id ? 'PUT' : 'POST',
+        cuerpo: datos,
+      }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['academico', 'calendario'] }),
+  })
+}
+
+export function useEliminarEventoCalendario() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`${RUTA_ACADEMICO}/calendario/eventos/${id}`, { metodo: 'DELETE' }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['academico', 'calendario'] }),
+  })
+}
+
 // ------------------------------------------------------------
 // CU17 - CONSULTAR HISTORIAL DE INSCRIPCIONES
 // ------------------------------------------------------------
