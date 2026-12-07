@@ -483,3 +483,170 @@ async def estudiantes_destino_cu27(sesion: AsyncSession, id_gestion: int, ci_pro
             {"g": id_gestion, "ci": ci_profesor, "est": ci_estudiante},
         )
     ).all()
+
+
+
+# ============================================================
+# CU30 - AUDITAR INTEGRIDAD Y CONSISTENCIA DE DATOS
+# ============================================================
+
+_AUDITORIA_CU30 = text("""
+    WITH gestiones AS (
+        SELECT id_gestion, anio, estado_gestion
+          FROM gestion
+         WHERE CAST(:id_gestion AS integer) IS NULL OR id_gestion = :id_gestion
+    ),
+    hallazgos AS (
+        SELECT 'R1' AS codigo, u.id_usuario::text AS registro, p.ci,
+               concat_ws(' ', p.nombre_persona, p.apellidos) AS nombre,
+               NULL::integer AS anio, u.nombre_usuario AS detalle
+          FROM usuario u
+          JOIN persona p ON p.ci = u.ci_persona
+         WHERE u.estado_usuario = 'activo' AND p.estado_persona = 'inactivo'
+        UNION ALL
+        SELECT 'R2', i.id_inscripcion::text, p.ci,
+               concat_ws(' ', p.nombre_persona, p.apellidos), g.anio,
+               'Inscripción activa en gestión cerrada'
+          FROM inscripcion i
+          JOIN gestiones g ON g.id_gestion = i.id_gestion_inscripcion
+          JOIN persona p ON p.ci = i.ci_estudiante_inscripcion
+         WHERE i.estado_inscripcion = 'activa' AND g.estado_gestion = 'cerrada'
+        UNION ALL
+        SELECT 'R3', p.ci, p.ci, concat_ws(' ', p.nombre_persona, p.apellidos), g.anio,
+               'Sin asignación de materia y curso'
+          FROM gestiones g
+          CROSS JOIN profesor d
+          JOIN persona p ON p.ci = d.ci_profesor
+         WHERE g.estado_gestion = 'abierta' AND p.estado_persona = 'activo'
+           AND NOT EXISTS (
+               SELECT 1 FROM asignacion_profesor_clase a
+                WHERE a.ci_profesor_asignacion = d.ci_profesor
+                  AND a.id_gestion_asignacion = g.id_gestion
+           )
+        UNION ALL
+        SELECT 'R4', i.id_inscripcion::text, p.ci,
+               concat_ws(' ', p.nombre_persona, p.apellidos), g.anio,
+               'Sin vínculo marcado como tutor principal'
+          FROM inscripcion i
+          JOIN gestiones g ON g.id_gestion = i.id_gestion_inscripcion
+          JOIN persona p ON p.ci = i.ci_estudiante_inscripcion
+         WHERE i.estado_inscripcion = 'activa' AND p.estado_persona = 'activo'
+           AND NOT EXISTS (
+               SELECT 1 FROM tutor_estudiante t
+                WHERE t.ci_estudiante_tutorestudiante = p.ci AND t.es_principal
+           )
+        UNION ALL
+        SELECT 'R5', m.id_pago::text, p.ci,
+               concat_ws(' ', p.nombre_persona, p.apellidos), g.anio,
+               'Mensualidad pendiente del mes ' || m.mes
+          FROM pago_mensualidad m
+          JOIN gestiones g ON g.id_gestion = m.id_gestion_pago
+          JOIN persona p ON p.ci = m.ci_estudiante_pago
+         WHERE m.estado_pago = 'pendiente'
+           AND NOT EXISTS (
+               SELECT 1 FROM inscripcion i
+                WHERE i.ci_estudiante_inscripcion = m.ci_estudiante_pago
+                  AND i.id_gestion_inscripcion = m.id_gestion_pago
+           )
+    )
+    SELECT h.*, alcance.existe_gestion, alcance.hay_abierta
+      FROM (
+          SELECT count(*) > 0 AS existe_gestion,
+                 coalesce(bool_or(estado_gestion = 'abierta'), false) AS hay_abierta
+            FROM gestiones
+      ) alcance
+      LEFT JOIN hallazgos h ON true
+     ORDER BY h.codigo, h.anio, h.ci, h.registro
+""")
+
+
+async def consultar_integridad_cu30(sesion: AsyncSession, id_gestion: int | None):
+    """Lee el alcance y los hallazgos en una sola instantánea de PostgreSQL."""
+    resultado = await sesion.execute(_AUDITORIA_CU30, {"id_gestion": id_gestion})
+    return resultado.mappings().all()
+
+
+# ============================================================
+# CU29 - ENVIAR RECORDATORIOS DE PAGO
+# ============================================================
+
+async def anio_gestion_cu29(sesion: AsyncSession, id_gestion: int) -> int | None:
+    return await sesion.scalar(text("SELECT anio FROM gestion WHERE id_gestion = :id"), {"id": id_gestion})
+
+
+async def cuotas_vencidas_cu29(
+    sesion: AsyncSession, id_gestion: int, ci_estudiante: str | None = None,
+):
+    """Misma mora e importe neto que CU25, con todos los responsables explícitos."""
+    return (await sesion.execute(text("""
+        SELECT v.id_pago, v.ci_estudiante, v.estudiante, v.mes, v.monto,
+               t.ci AS ci_tutor, concat_ws(' ', t.nombre_persona, t.apellidos) AS tutor,
+               t.email, t.estado_persona
+          FROM v_estado_pagos v
+          LEFT JOIN tutor_estudiante te ON te.ci_estudiante_tutorestudiante = v.ci_estudiante
+                                        AND te.es_responsable_pago
+          LEFT JOIN persona t ON t.ci = te.ci_tutor_tutorestudiante
+         WHERE v.id_gestion = :id_gestion AND v.estado_actual = 'atrasado'
+           AND (CAST(:ci_estudiante AS text) IS NULL OR v.ci_estudiante = :ci_estudiante)
+         ORDER BY v.estudiante, v.ci_estudiante, t.ci, v.mes
+    """), {"id_gestion": id_gestion, "ci_estudiante": ci_estudiante})).all()
+
+
+async def bloquear_tutor_cu29(sesion: AsyncSession, ci_tutor: str) -> None:
+    await sesion.execute(text("SELECT pg_advisory_xact_lock(29, hashtext(:tutor))"), {"tutor": ci_tutor})
+
+
+async def bloquear_datos_envio_cu29(
+    sesion: AsyncSession, ci_tutor: str, ids: list[int],
+) -> set[int]:
+    """Protege la segunda comprobación frente a cobros y cambios de destinatario."""
+    bloqueadas = await sesion.scalars(text("""
+        SELECT p.id_pago
+          FROM pago_mensualidad p
+          JOIN tutor_estudiante te ON te.ci_estudiante_tutorestudiante = p.ci_estudiante_pago
+          JOIN persona t ON t.ci = te.ci_tutor_tutorestudiante
+         WHERE t.ci = :tutor AND p.id_pago = ANY(CAST(:ids AS integer[]))
+         ORDER BY p.id_pago
+         FOR SHARE OF p, te, t
+    """), {"tutor": ci_tutor, "ids": ids})
+    return set(bloqueadas)
+
+
+async def cuotas_reservadas_cu29(sesion: AsyncSession, tutor: str, ids: list[int]) -> set[int]:
+    """Una reserva de hoy, o una anterior aún incierta, impide otro envío."""
+    filas = await sesion.scalars(text("""
+        SELECT b.registro_id
+          FROM bitacora b
+         WHERE b.modulo = 'CU29' AND b.tabla_afectada = 'pago_mensualidad'
+           AND b.registro_id = ANY(CAST(:ids AS text[])) AND b.datos_nuevos ->> 'tutor' = :tutor
+           AND (
+               (b.datos_nuevos ->> 'dia' = CAST(CAST(statement_timestamp()
+                    AT TIME ZONE current_setting('timezone') AS date) AS text)
+                AND b.accion IN ('CU29 RESERVADO', 'CU29 ENVIADO', 'CU29 FALLIDO'))
+               OR (
+                   b.accion = 'CU29 RESERVADO'
+                   AND b.fecha_hora >= statement_timestamp() - interval '24 hours'
+                   AND NOT EXISTS (
+                       SELECT 1 FROM bitacora resultado
+                        WHERE resultado.modulo = b.modulo AND resultado.registro_id = b.registro_id
+                          AND resultado.datos_nuevos ->> 'intento' = b.datos_nuevos ->> 'intento'
+                          AND resultado.accion IN ('CU29 ENVIADO', 'CU29 OMITIDO', 'CU29 FALLIDO')
+                   )
+               )
+           )
+    """), {"tutor": tutor, "ids": [str(id_pago) for id_pago in ids]})
+    return {int(id_pago) for id_pago in filas}
+
+
+async def registrar_recordatorio_cu29(
+    sesion: AsyncSession, estado: str, tutor: str, ids: list[int], intento: str,
+) -> None:
+    if ids:
+        await sesion.execute(text("""
+            SELECT fn_registrar_bitacora(
+                'CU29 ' || :estado, 'CU29', 'OTRO', 'pago_mensualidad', cuota.id_pago,
+                NULL, jsonb_build_object('tutor', CAST(:tutor AS text), 'intento', CAST(:intento AS text),
+                     'dia', CAST(statement_timestamp() AT TIME ZONE current_setting('timezone') AS date))
+            )
+            FROM unnest(CAST(:ids AS text[])) AS cuota(id_pago)
+        """), {"estado": estado, "tutor": tutor, "intento": intento, "ids": [str(id_pago) for id_pago in ids]})

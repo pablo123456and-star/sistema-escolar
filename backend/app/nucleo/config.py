@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     SMTP_REMITENTE: str = "noreply@mariscalsucreg.edu.bo"
     SMTP_USAR_TLS: bool = True
     CORREO_EN_CONSOLA: bool = True  # True para mostrar en logs/consola si falta SMTP
+    CU29_ENVIO_REAL: bool = False  # Los recordatorios de pago se simulan por defecto
 
     # Pago en línea de mensualidades (CU25) con Stripe en MODO DE PRUEBA: vacío = deshabilitado
     STRIPE_SECRET_KEY: str = ""

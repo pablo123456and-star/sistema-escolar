@@ -5,9 +5,9 @@ Cada endpoint llama a su caso de uso en casos_uso/.
 """
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
-from app.nucleo.dependencias import Administrador, Sesion, UsuarioActual, requiere_rol
+from app.nucleo.dependencias import Administrador, Sesion, UsuarioActual, ip_cliente, requiere_rol
 
 router = APIRouter(prefix="/administracion", tags=["administracion"])
 
@@ -230,3 +230,50 @@ async def lecturas_comunicado(usuario: PublicaComunicados, sesion: Sesion, id_co
 @router.delete("/comunicados/{id_comunicado}", response_model=Mensaje, summary="CU27 - Eliminar un comunicado")
 async def eliminar_comunicado(usuario: PublicaComunicados, sesion: Sesion, id_comunicado: int):
     return await cu27.eliminar(sesion, usuario, id_comunicado)
+
+
+
+# CU30 - Auditar integridad y consistencia de datos
+from app.paquetes.administracion.casos_uso import cu30_auditar_integridad_datos as cu30  # noqa: E402
+from app.paquetes.administracion.schemas import AuditoriaIntegridadSalida  # noqa: E402
+
+
+@router.get("/auditoria-integridad", response_model=AuditoriaIntegridadSalida,
+            summary="CU30 - Auditar integridad y consistencia de datos")
+async def auditar_integridad(
+    _: Administrador, sesion: Sesion,
+    id_gestion: Annotated[int | None, Query(ge=1, le=2147483647)] = None,
+):
+    return await cu30.auditar(sesion, id_gestion)
+
+
+# CU29 - Enviar recordatorios de pago
+from app.paquetes.administracion.casos_uso import cu29_enviar_recordatorios_pago as cu29  # noqa: E402
+from app.paquetes.administracion.schemas import (  # noqa: E402
+    ConfirmacionRecordatoriosCu29, DeudasRecordatoriosCu29, ResultadoEnviosCu29,
+    SeleccionRecordatoriosCu29, VistaRecordatoriosCu29,
+)
+
+
+@router.get("/recordatorios-pago", response_model=DeudasRecordatoriosCu29,
+            summary="CU29 - Cuotas vencidas y tutores responsables de pago")
+async def listar_recordatorios(
+    _: Administrador, sesion: Sesion, id_gestion: Annotated[int, Query(ge=1, le=2147483647)],
+):
+    return await cu29.listar(sesion, id_gestion)
+
+
+@router.post("/recordatorios-pago/vista-previa", response_model=VistaRecordatoriosCu29,
+             summary="CU29 - Generar la vista previa de los recordatorios")
+async def vista_previa_recordatorios(datos: SeleccionRecordatoriosCu29, usuario: Administrador, sesion: Sesion):
+    return await cu29.vista_previa(sesion, usuario, datos)
+
+
+@router.post("/recordatorios-pago/enviar", response_model=ResultadoEnviosCu29,
+             summary="CU29 - Confirmar y procesar recordatorios de pago")
+async def enviar_recordatorios(
+    datos: ConfirmacionRecordatoriosCu29, usuario: Administrador, request: Request, sesion: Sesion,
+):
+    # La autorización solo lee. Libera su conexión antes de reservar o llamar al proveedor.
+    await sesion.rollback()
+    return await cu29.enviar(usuario, ip_cliente(request), datos.token)
