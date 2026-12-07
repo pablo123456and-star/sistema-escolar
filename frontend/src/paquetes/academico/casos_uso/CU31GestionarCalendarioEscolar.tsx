@@ -5,10 +5,10 @@
  * Actores ........: Administrador (crea/edita/elimina). Todos los autenticados consultan.
  * Backend ........: backend/app/paquetes/academico/casos_uso/cu31_gestionar_calendario.py
  *
- * Calendario mensual con eventos marcados por color seg?n tipo.
+ * Calendario mensual con eventos marcados por color según tipo.
  * Solo el director (administrador) puede registrar/modificar/eliminar eventos.
- * Precondici?n: sesi?n iniciada; para modificar, gesti?n abierta.
- * Postcondici?n: eventos del calendario registrados/actualizados/eliminados.
+ * Precondición: sesión iniciada; para modificar, gestión abierta.
+ * Postcondición: eventos del calendario registrados/actualizados/eliminados.
  */
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -29,9 +29,9 @@ import { esquemaEventoCalendario, type DatosEventoCalendario, type EventoCalenda
 const TIPOS: { valor: TipoEventoCalendario; etiqueta: string; clase: string; punto: string }[] = [
   { valor: 'feriado', etiqueta: 'Feriado', clase: 'bg-red-100 text-red-800 border-red-200', punto: 'bg-red-500' },
   { valor: 'vacaciones', etiqueta: 'Vacaciones', clase: 'bg-orange-100 text-orange-800 border-orange-200', punto: 'bg-orange-500' },
-  { valor: 'examenes', etiqueta: 'Ex?menes', clase: 'bg-blue-100 text-blue-800 border-blue-200', punto: 'bg-blue-500' },
+  { valor: 'examenes', etiqueta: 'Exámenes', clase: 'bg-blue-100 text-blue-800 border-blue-200', punto: 'bg-blue-500' },
   { valor: 'acto', etiqueta: 'Acto', clase: 'bg-green-100 text-green-800 border-green-200', punto: 'bg-green-500' },
-  { valor: 'reunion', etiqueta: 'Reuni?n', clase: 'bg-purple-100 text-purple-800 border-purple-200', punto: 'bg-purple-500' },
+  { valor: 'reunion', etiqueta: 'Reunión', clase: 'bg-purple-100 text-purple-800 border-purple-200', punto: 'bg-purple-500' },
   { valor: 'otro', etiqueta: 'Otro', clase: 'bg-slate-100 text-slate-700 border-slate-200', punto: 'bg-slate-500' },
 ]
 
@@ -128,10 +128,10 @@ export default function CU31GestionarCalendarioEscolar() {
     <div className="space-y-5">
       <EncabezadoPagina
         titulo="Calendario escolar"
-        descripcion="Feriados, vacaciones, ex?menes y actividades de la gesti?n. Los feriados y vacaciones bloquean la asistencia."
+        descripcion="Feriados, vacaciones, exámenes y actividades de la gestión. Los feriados y vacaciones bloquean la asistencia."
         accion={
           esAdmin ? (
-            <Button onClick={() => setEditando('nuevo')} disabled={!gestionActual || gestionActual.estado_gestion !== 'abierta'} title={gestionActual?.estado_gestion !== 'abierta' ? 'Solo se puede modificar una gesti?n abierta' : undefined}>
+            <Button onClick={() => setEditando('nuevo')} disabled={!gestionActual || gestionActual.estado_gestion !== 'abierta'} title={gestionActual?.estado_gestion !== 'abierta' ? 'Solo se puede modificar una gestión abierta' : undefined}>
               <PlusIcon /> Nuevo evento
             </Button>
           ) : undefined
@@ -153,9 +153,9 @@ export default function CU31GestionarCalendarioEscolar() {
               onChange={(e) => setIdGestion(Number(e.target.value))}
             >
               {(gestiones.data ?? []).map((g) => (
-                <option key={g.id_gestion} value={g.id_gestion}>Gesti?n {g.anio} ({g.estado_gestion})</option>
+                <option key={g.id_gestion} value={g.id_gestion}>Gestión {g.anio} ({g.estado_gestion})</option>
               ))}
-              {!gestiones.data?.length && <option value="">Sin gesti?n</option>}
+              {!gestiones.data?.length && <option value="">Sin gestión</option>}
             </select>
           </div>
         </div>
@@ -171,7 +171,7 @@ export default function CU31GestionarCalendarioEscolar() {
         <div className="overflow-x-auto">
           <div className="min-w-[700px]">
             <div className="grid grid-cols-7 border-b bg-slate-50 text-center text-xs font-medium text-slate-600">
-              {['Lun', 'Mar', 'Mi?', 'Jue', 'Vie', 'S?b', 'Dom'].map((d) => <div key={d} className="px-2 py-2">{d}</div>)}
+              {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => <div key={d} className="px-2 py-2">{d}</div>)}
             </div>
             <div className="grid grid-cols-7">
               {celdas.map((celda, i) => {
@@ -197,7 +197,7 @@ export default function CU31GestionarCalendarioEscolar() {
                               </button>
                             )
                           })}
-                          {evs.length > 3 && <div className="text-[10px] text-slate-500">+{evs.length - 3} m?s</div>}
+                          {evs.length > 3 && <div className="text-[10px] text-slate-500">+{evs.length - 3} más</div>}
                         </div>
                       </>
                     )}
@@ -228,7 +228,7 @@ export default function CU31GestionarCalendarioEscolar() {
                     </div>
                     <p className="text-xs text-slate-500">
                       {ev.fecha_inicio_evento === ev.fecha_fin_evento ? ev.fecha_inicio_evento : `${ev.fecha_inicio_evento} al ${ev.fecha_fin_evento}`}
-                      {ev.descripcion_evento ? ` ? ${ev.descripcion_evento}` : ''}
+                      {ev.descripcion_evento ? ` — ${ev.descripcion_evento}` : ''}
                     </p>
                   </div>
                   {esAdmin && (
@@ -261,7 +261,7 @@ export default function CU31GestionarCalendarioEscolar() {
         abierto={!!aEliminar}
         onCambiar={(v) => !v && setAEliminar(null)}
         titulo="Eliminar evento"
-        descripcion={aEliminar ? `Se eliminar? "${aEliminar.titulo}".` : ''}
+        descripcion={aEliminar ? `Se eliminará "${aEliminar.titulo}".` : ''}
         textoConfirmar="Eliminar"
         icono={<Trash2Icon />}
         peligro
@@ -286,10 +286,10 @@ function DialogoEvento({
 }) {
   const esquema = useMemo(() => esquemaEventoCalendario.superRefine((d, ctx) => {
     if (gestionInicio && d.fecha_inicio_evento < gestionInicio) {
-      ctx.addIssue({ code: 'custom', path: ['fecha_inicio_evento'], message: `Debe estar dentro de la gesti?n (${gestionInicio} al ${gestionFin}).` })
+      ctx.addIssue({ code: 'custom', path: ['fecha_inicio_evento'], message: `Debe estar dentro de la gestión (${gestionInicio} al ${gestionFin}).` })
     }
     if (gestionFin && d.fecha_fin_evento > gestionFin) {
-      ctx.addIssue({ code: 'custom', path: ['fecha_fin_evento'], message: `Debe estar dentro de la gesti?n (${gestionInicio} al ${gestionFin}).` })
+      ctx.addIssue({ code: 'custom', path: ['fecha_fin_evento'], message: `Debe estar dentro de la gestión (${gestionInicio} al ${gestionFin}).` })
     }
   }), [gestionInicio, gestionFin])
   const form = useForm<DatosEventoCalendario>({
@@ -309,11 +309,11 @@ function DialogoEvento({
         <DialogHeader>
           <DialogTitle>{evento ? 'Modificar evento' : 'Nuevo evento'}</DialogTitle>
           <DialogDescription>
-            {gestionAnio ? `Gesti?n ${gestionAnio}. ` : ''}Los feriados y vacaciones bloquean la asistencia.
+            {gestionAnio ? `Gestión ${gestionAnio}. ` : ''}Los feriados y vacaciones bloquean la asistencia.
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-3" noValidate onSubmit={form.handleSubmit(onGuardar)}>
-          <Campo etiqueta="T?tulo" htmlFor="titulo" error={e.titulo?.message}>
+          <Campo etiqueta="Título" htmlFor="titulo" error={e.titulo?.message}>
             <Input id="titulo" maxLength={150} {...form.register('titulo')} />
           </Campo>
           <Campo etiqueta="Tipo" htmlFor="tipo_evento" error={e.tipo_evento?.message}>
@@ -329,7 +329,7 @@ function DialogoEvento({
               <Input id="fecha_fin_evento" type="date" min={gestionInicio} max={gestionFin} {...form.register('fecha_fin_evento')} />
             </Campo>
           </div>
-          <Campo etiqueta="Descripci?n (opcional)" htmlFor="descripcion_evento" error={e.descripcion_evento?.message}>
+          <Campo etiqueta="Descripción (opcional)" htmlFor="descripcion_evento" error={e.descripcion_evento?.message}>
             <Input id="descripcion_evento" maxLength={1000} {...form.register('descripcion_evento')} />
           </Campo>
           <DialogFooter>
