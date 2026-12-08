@@ -94,6 +94,8 @@ const MENU: ItemMenu[] = [
   { ruta: '/academico/inscripciones', texto: 'Inscripciones', icono: UserPlusIcon, roles: ['administrador'] },
   // CU17 - Consultar historial de inscripciones
   { ruta: '/academico/cu17', texto: 'Historial de inscripciones', icono: HistoryIcon, roles: ['administrador'] },
+  // CU31 - Gestionar calendario escolar
+  { ruta: '/academico/calendario', texto: 'Calendario escolar', icono: CalendarDaysIcon, roles: ['administrador', 'profesor', 'estudiante', 'tutor'] },
   // CU18 - Gestionar aulas
   { ruta: '/horarios/cu18', texto: 'Aulas', icono: DoorOpenIcon, roles: ['administrador'] },
   // CU19 - Generar horario y CU20 - Consultar horarios

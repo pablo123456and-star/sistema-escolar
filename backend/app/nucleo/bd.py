@@ -43,6 +43,7 @@ def motor() -> AsyncEngine:
             connect_args={
                 "statement_cache_size": 0,
                 "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",
+                "server_settings": {"client_encoding": "UTF8"},
             },
         )
     return _motor

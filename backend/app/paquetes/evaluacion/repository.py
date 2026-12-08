@@ -660,3 +660,21 @@ async def centralizador_cu24(sesion: AsyncSession, id_curso: int, id_periodo: in
             {"id_c": id_curso, "id_p": id_periodo},
         )
     ).all()
+
+
+# ============================================================
+# CU31 - apoyo: bloqueo de asistencia por feriado/vacaciones
+# ============================================================
+
+
+async def evento_no_clase_en_fecha_cu31(sesion: AsyncSession, fecha):
+    """Tipo de evento (feriado/vacaciones) activo en la fecha, o None."""
+    return await sesion.scalar(
+        text("""SELECT tipo_evento FROM evento_calendario
+                 WHERE tipo_evento IN ('feriado', 'vacaciones')
+                   AND fecha_inicio_evento <= :f
+                   AND fecha_fin_evento >= :f
+                 ORDER BY tipo_evento
+                 LIMIT 1"""),
+        {"f": fecha},
+    )

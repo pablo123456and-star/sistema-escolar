@@ -39,6 +39,10 @@ async def validar_fecha(sesion: AsyncSession, clase, fecha: date) -> None:
             f"La fecha debe estar dentro de la gestión {clase.anio} "
             f"({clase.fecha_inicio_g:%d/%m/%Y} al {clase.fecha_final_g:%d/%m/%Y})."
         )
+    # CU31: feriados y vacaciones bloquean registro de asistencia.
+    tipo = await repo.evento_no_clase_en_fecha_cu31(sesion, fecha)
+    if tipo:
+        raise ErrorNegocio(f"Ese día no hay clases: {tipo}")
 
 
 async def restriccion_edicion(sesion: AsyncSession, usuario: UsuarioActual, clase, fecha: date) -> ErrorNegocio | None:

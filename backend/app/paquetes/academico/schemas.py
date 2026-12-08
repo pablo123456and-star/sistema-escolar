@@ -657,3 +657,81 @@ class HistorialEstudianteSalida(BaseModel):
     codigo_rude: str | None = None
     inscripciones: list[HistorialInscripcionItem]
 
+
+
+# ============================================================
+# CU31 - GESTIONAR CALENDARIO ESCOLAR
+# ============================================================
+
+from datetime import date as _date
+
+
+TipoEventoCalendario = _Literal["feriado", "vacaciones", "examenes", "acto", "reunion", "otro"]
+
+
+class EventoCalendarioCrear(BaseModel):
+    titulo: str = Field(min_length=1, max_length=150)
+    tipo_evento: TipoEventoCalendario
+    fecha_inicio_evento: _date
+    fecha_fin_evento: _date
+    descripcion_evento: str | None = Field(default=None, max_length=1000)
+    id_gestion: int | None = Field(default=None, gt=0)
+
+    @field_validator("titulo", mode="before")
+    @classmethod
+    def limpiar_titulo(cls, valor):
+        return _limpiar_texto(valor)
+
+    @field_validator("descripcion_evento", mode="before")
+    @classmethod
+    def limpiar_descripcion(cls, valor):
+        if isinstance(valor, str):
+            valor = " ".join(valor.split())
+            return valor or None
+        return valor
+
+    @model_validator(mode="after")
+    def validar_fechas(self):
+        if self.fecha_fin_evento < self.fecha_inicio_evento:
+            raise ValueError("La fecha de fin no puede ser anterior a la fecha de inicio.")
+        return self
+
+
+class EventoCalendarioActualizar(BaseModel):
+    titulo: str | None = Field(default=None, min_length=1, max_length=150)
+    tipo_evento: TipoEventoCalendario | None = None
+    fecha_inicio_evento: _date | None = None
+    fecha_fin_evento: _date | None = None
+    descripcion_evento: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("titulo", mode="before")
+    @classmethod
+    def limpiar_titulo(cls, valor):
+        return _limpiar_texto(valor) if valor is not None else valor
+
+    @field_validator("descripcion_evento", mode="before")
+    @classmethod
+    def limpiar_descripcion(cls, valor):
+        if isinstance(valor, str):
+            valor = " ".join(valor.split())
+            return valor or None
+        return valor
+
+    @model_validator(mode="after")
+    def validar_al_menos_uno(self):
+        if not self.model_dump(exclude_unset=True):
+            raise ValueError("Debe proporcionar al menos un dato para modificar.")
+        return self
+
+
+class EventoCalendarioSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id_evento: int
+    titulo: str
+    tipo_evento: TipoEventoCalendario
+    fecha_inicio_evento: _date
+    fecha_fin_evento: _date
+    descripcion_evento: str | None
+    id_gestion_evento: int
+    id_usuario_creador: int
