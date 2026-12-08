@@ -286,3 +286,71 @@ export type ComunicadoNuevo = {
   ci_estudiante: string | null
   fecha_citacion: string | null
 }
+
+export type RegistroAuditoria = {
+  registro: string
+  ci: string
+  nombre: string
+  anio: number | null
+  detalle: string
+}
+
+export type AuditoriaIntegridad = {
+  id_gestion: number | null
+  total_verificaciones: number
+  total_inconsistencias: number
+  total_advertencias: number
+  reglas: {
+    codigo: string
+    nombre: string
+    descripcion: string
+    clasificacion: 'INCONSISTENCIA' | 'ADVERTENCIA'
+    estado: 'ejecutada' | 'no_aplica'
+    cantidad: number
+    registros: RegistroAuditoria[]
+  }[]
+}
+
+
+// CU29 - Enviar recordatorios de pago
+
+export type DestinatarioRecordatorio = { ci_estudiante: string; ci_tutor: string | null }
+
+export type DeudasRecordatorios = {
+  modo: 'REAL' | 'SIMULADO'
+  limite_destinatarios: number
+  deudas: (DestinatarioRecordatorio & {
+    estudiante: string
+    tutor: string | null
+    correo: string | null
+    cuotas: { id_pago: number; mes: number; monto: string }[]
+    deuda: string
+    motivo: string | null
+  })[]
+}
+
+export type MensajeRecordatorio = { correo: string; asunto: string; cuerpo: string }
+
+export type VistaDestinatarioRecordatorio = {
+  destinatario: DestinatarioRecordatorio
+  estudiante: string | null
+  tutor: string | null
+  mensaje: MensajeRecordatorio | null
+  motivo: string | null
+}
+
+export type VistaRecordatorios = {
+  modo: DeudasRecordatorios['modo']
+  token: string
+  destinatarios: VistaDestinatarioRecordatorio[]
+}
+
+export type ResultadoRecordatorios = {
+  enviados: number
+  simulados: number
+  omitidos: number
+  fallidos: number
+  resultados: (VistaDestinatarioRecordatorio & {
+    estado: 'ENVIADO' | 'SIMULADO' | 'OMITIDO' | 'FALLIDO'
+  })[]
+}

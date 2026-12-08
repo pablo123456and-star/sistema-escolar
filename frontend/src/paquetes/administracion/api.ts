@@ -6,6 +6,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/nucleo/api'
 import type {
   Aranceles,
+  AuditoriaIntegridad,
+  DeudasRecordatorios,
+  DestinatarioRecordatorio,
+  ResultadoRecordatorios,
+  VistaRecordatorios,
   Bandeja,
   Bien,
   EstadoStock,
@@ -28,6 +33,34 @@ import type {
   Morosos,
   Recibo,
 } from './schemas'
+
+export const useAuditarIntegridad = () =>
+  useMutation({
+    mutationFn: (id_gestion?: number) =>
+      api<AuditoriaIntegridad>('/administracion/auditoria-integridad', { params: { id_gestion } }),
+  })
+
+
+const RECORDATORIOS = '/administracion/recordatorios-pago'
+
+export const useDeudasRecordatorios = (id_gestion: number | null) =>
+  useQuery({
+    queryKey: ['administracion', 'recordatorios-pago', id_gestion],
+    queryFn: () => api<DeudasRecordatorios>(RECORDATORIOS, { params: { id_gestion } }),
+    enabled: id_gestion !== null,
+  })
+
+export const useVistaRecordatorios = () =>
+  useMutation({
+    mutationFn: (cuerpo: { id_gestion: number; destinatarios: DestinatarioRecordatorio[] }) =>
+      api<VistaRecordatorios>(`${RECORDATORIOS}/vista-previa`, { metodo: 'POST', cuerpo }),
+  })
+
+export const useEnviarRecordatorios = () =>
+  useMutation({
+    mutationFn: (token: string) =>
+      api<ResultadoRecordatorios>(`${RECORDATORIOS}/enviar`, { metodo: 'POST', cuerpo: { token } }),
+  })
 
 // ============================================================
 // CU25 - REGISTRAR PAGO DE MENSUALIDAD

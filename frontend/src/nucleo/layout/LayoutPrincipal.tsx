@@ -26,6 +26,7 @@ import {
   IdCardIcon,
   LayersIcon,
   LogOutIcon,
+  MailIcon,
   MegaphoneIcon,
   MenuIcon,
   NotebookPenIcon,
@@ -129,7 +130,9 @@ const MENU: ItemMenu[] = [
   { ruta: '/personas/cu07', texto: 'Seguimiento', icono: HeartPulseIcon, roles: ['tutor'] },
   // Comunes a varios roles
   { ruta: '/administracion/pagos', texto: 'Pagos', icono: WalletIcon, roles: ['administrador', 'estudiante', 'tutor'] },
+  { ruta: '/administracion/recordatorios-pago', texto: 'Recordatorios de pago', icono: MailIcon, roles: ['administrador'] },
   { ruta: '/administracion/inventario', texto: 'Inventario', icono: PackageIcon, roles: ['administrador'] },
+  { ruta: '/administracion/auditoria-integridad', texto: 'Auditoría de datos', icono: ClipboardCheckIcon, roles: ['administrador'] },
   // Reportes estáticos y dinámico (PDF y Excel)
   { ruta: '/reportes', texto: 'Reportes', icono: FileSpreadsheetIcon, roles: ['administrador'] },
   { ruta: '/administracion/cu27', texto: 'Comunicados', icono: MegaphoneIcon, roles: ['administrador', 'profesor', 'estudiante', 'tutor'] },

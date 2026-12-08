@@ -481,3 +481,122 @@ class LecturasSalida(BaseModel):
     total_destinatarios: int
     total_leidos: int
     destinatarios: list[LectorSalida]
+
+
+
+# CU30 - Auditar integridad y consistencia de datos
+
+ClasificacionCu30 = Literal["INCONSISTENCIA", "ADVERTENCIA"]
+
+
+class RegistroAuditoriaSalida(BaseModel):
+    registro: str
+    ci: str
+    nombre: str
+    anio: int | None
+    detalle: str
+
+
+class ReglaAuditoriaSalida(BaseModel):
+    codigo: str
+    nombre: str
+    descripcion: str
+    clasificacion: ClasificacionCu30
+    estado: Literal["ejecutada", "no_aplica"]
+    cantidad: int
+    registros: list[RegistroAuditoriaSalida]
+
+
+class AuditoriaIntegridadSalida(BaseModel):
+    id_gestion: int | None
+    total_verificaciones: int
+    total_inconsistencias: int
+    total_advertencias: int
+    reglas: list[ReglaAuditoriaSalida]
+
+
+# CU29 - Enviar recordatorios de pago
+
+LIMITE_DESTINATARIOS_CU29 = 20
+ModoRecordatorioCu29 = Literal["REAL", "SIMULADO"]
+EstadoRecordatorioCu29 = Literal["ENVIADO", "SIMULADO", "OMITIDO", "FALLIDO"]
+
+
+class DestinatarioCu29(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    ci_estudiante: str = Field(min_length=1, max_length=20)
+    ci_tutor: str | None = Field(min_length=1, max_length=20)
+
+
+class SeleccionRecordatoriosCu29(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    id_gestion: int = Field(ge=1, le=2147483647, strict=True)
+    destinatarios: list[DestinatarioCu29] = Field(min_length=1, max_length=LIMITE_DESTINATARIOS_CU29)
+
+    @field_validator("destinatarios")
+    @classmethod
+    def sin_repetidos(cls, valores: list[DestinatarioCu29]) -> list[DestinatarioCu29]:
+        if len({(d.ci_estudiante, d.ci_tutor) for d in valores}) != len(valores):
+            raise ValueError("No repita destinatarios.")
+        return valores
+
+
+class ConfirmacionRecordatoriosCu29(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    token: str = Field(min_length=1, max_length=36000)
+
+
+class CuotaRecordatorioCu29(BaseModel):
+    id_pago: int
+    mes: int
+    monto: Decimal
+
+
+class DeudaRecordatorioCu29(DestinatarioCu29):
+    estudiante: str
+    tutor: str | None
+    correo: str | None
+    cuotas: list[CuotaRecordatorioCu29]
+    deuda: Decimal
+    motivo: str | None
+
+
+class DeudasRecordatoriosCu29(BaseModel):
+    modo: ModoRecordatorioCu29
+    limite_destinatarios: int
+    deudas: list[DeudaRecordatorioCu29]
+
+
+class MensajeRecordatorioCu29(BaseModel):
+    correo: str
+    asunto: str
+    cuerpo: str
+
+
+class VistaDestinatarioCu29(BaseModel):
+    destinatario: DestinatarioCu29
+    estudiante: str | None = None
+    tutor: str | None = None
+    mensaje: MensajeRecordatorioCu29 | None = None
+    motivo: str | None = None
+
+
+class VistaRecordatoriosCu29(BaseModel):
+    modo: ModoRecordatorioCu29
+    token: str
+    destinatarios: list[VistaDestinatarioCu29]
+
+
+class ResultadoRecordatorioCu29(VistaDestinatarioCu29):
+    estado: EstadoRecordatorioCu29
+
+
+class ResultadoEnviosCu29(BaseModel):
+    enviados: int
+    simulados: int
+    omitidos: int
+    fallidos: int
+    resultados: list[ResultadoRecordatorioCu29]

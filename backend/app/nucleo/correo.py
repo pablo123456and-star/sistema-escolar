@@ -14,6 +14,8 @@ import smtplib
 import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from html import escape
+from typing import Literal
 
 from app.nucleo.config import obtener_config
 from app.nucleo.errores import ErrorNegocio
@@ -156,3 +158,32 @@ async def enviar_correo_recuperacion(destinatario: str, nombre: str, enlace: str
             print(f"-> {enlace}")
             print("=" * 80 + "\n")
         logger.info("Correo simulado para %s", destinatario)
+
+
+def modo_recordatorio_pago() -> Literal["REAL", "SIMULADO"]:
+    """CU29 requiere habilitar explícitamente el envío real."""
+    cfg = obtener_config()
+    if cfg.CU29_ENVIO_REAL and (cfg.BREVO_API_KEY or (cfg.SMTP_HOST and cfg.SMTP_USUARIO)):
+        return "REAL"
+    return "SIMULADO"
+
+
+async def enviar_correo_recordatorio_pago(
+    destinatario: str, nombre: str, asunto: str, cuerpo: str, *, modo: Literal["REAL", "SIMULADO"],
+) -> Literal["ENVIADO", "SIMULADO"]:
+    """En simulación, el caso de uso devuelve el mensaje a la pantalla del administrador."""
+    if modo == "SIMULADO":
+        return "SIMULADO"
+
+    cfg = obtener_config()
+    cuerpo_html = f'<html lang="es"><body><p>{escape(cuerpo).replace(chr(10), "<br>")}</p></body></html>'
+    try:
+        if cfg.BREVO_API_KEY:
+            await asyncio.to_thread(_enviar_brevo_sincrono, destinatario, nombre, asunto, cuerpo_html, cuerpo)
+        elif cfg.SMTP_HOST and cfg.SMTP_USUARIO:
+            await asyncio.to_thread(_enviar_smtp_sincrono, destinatario, asunto, cuerpo_html, cuerpo)
+        else:
+            raise ErrorNegocio("Servicio de correo sin configurar.")
+    except ErrorNegocio as exc:
+        raise ErrorNegocio("El proveedor no confirmó la aceptación del correo.", "error_correo_cu29") from exc
+    return "ENVIADO"
