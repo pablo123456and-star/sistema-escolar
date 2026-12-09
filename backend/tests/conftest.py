@@ -2,9 +2,10 @@
 Configuración de pytest.
 
 Las pruebas de los casos de uso usan una base local creada con los scripts
-01 a 08 de basededato/sql (datos de prueba incluidos), más el 09 y el 11
-(el CU26 usa la columna stock_minimo del script 11). Se indica con la
-variable TEST_DATABASE_URL, por ejemplo (PowerShell):
+01 a 08 de basededato/sql (datos de prueba incluidos), más el 09, el 11 y el 12
+(el CU26 usa la columna stock_minimo del script 11; el CU32, la columna
+foto_perfil_url del script 12). Se indica con la variable TEST_DATABASE_URL,
+por ejemplo (PowerShell):
 
     $env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:TU_CONTRASENA@localhost:5432/escuela_prueba"
     pytest
@@ -13,6 +14,7 @@ Cada prueba corre dentro de una transacción que se deshace al terminar:
 la base queda igual que antes. Sin TEST_DATABASE_URL esas pruebas se omiten.
 """
 import os
+import tempfile
 
 import pytest
 from httpx2 import ASGITransport, AsyncClient
@@ -20,6 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 os.environ.setdefault("JWT_SECRETO", "clave-solo-para-pruebas-automaticas-0123456789")
+# Las fotos del CU32 se escriben en un directorio temporal (fuera del repositorio).
+os.environ.setdefault("DIRECTORIO_FOTOS_PERFIL", tempfile.mkdtemp(prefix="escuela_fotos_prueba_"))
 
 from app.nucleo import bd  # noqa: E402
 from app.main import app  # noqa: E402

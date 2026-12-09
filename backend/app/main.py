@@ -13,6 +13,7 @@ from app.nucleo.config import obtener_config
 from app.nucleo.errores import registrar_manejadores
 from app.paquetes.seguridad.router import router as router_seguridad
 from app.paquetes.personas.router import router as router_personas
+from app.paquetes.personas.router_perfil import router as router_perfil
 from app.paquetes.academico.router import router as router_academico
 from app.paquetes.horarios.router import router as router_horarios
 from app.paquetes.evaluacion.router import router as router_evaluacion
@@ -51,8 +52,10 @@ app.add_middleware(
 )
 registrar_manejadores(app)
 
-for router in (router_seguridad, router_personas, router_academico, router_horarios, router_evaluacion, router_administracion,
-               router_reportes, router_asistente):
+# CU32: las fotos de perfil se guardan como archivos, pero no se sirven como estáticos
+# públicos: se entregan con la visibilidad por rol en GET /api/v1/perfil/foto/{ci}.
+for router in (router_seguridad, router_personas, router_perfil, router_academico, router_horarios,
+               router_evaluacion, router_administracion, router_reportes, router_asistente):
     app.include_router(router, prefix=PREFIJO_API)
 
 

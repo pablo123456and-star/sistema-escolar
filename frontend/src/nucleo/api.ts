@@ -50,7 +50,11 @@ export async function api<T>(
   const cabeceras: Record<string, string> = { Accept: 'application/json', ...extra }
   // Un Blob (por ejemplo el audio del asistente, CU28) se envía tal cual, con su propio tipo.
   const esBlob = cuerpo instanceof Blob
-  if (cuerpo !== undefined) cabeceras['Content-Type'] = esBlob ? cuerpo.type || 'application/octet-stream' : 'application/json'
+  // FormData (por ejemplo la foto de perfil, CU32): el navegador pone el Content-Type con el boundary.
+  const esFormData = cuerpo instanceof FormData
+  if (cuerpo !== undefined && !esFormData) {
+    cabeceras['Content-Type'] = esBlob ? cuerpo.type || 'application/octet-stream' : 'application/json'
+  }
   if (token) cabeceras.Authorization = `Bearer ${token}`
 
   let respuesta: Response
@@ -58,7 +62,7 @@ export async function api<T>(
     respuesta = await fetch(armarUrl(ruta, params), {
       method: metodo,
       headers: cabeceras,
-      body: cuerpo === undefined ? undefined : esBlob ? cuerpo : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : esBlob || esFormData ? cuerpo : JSON.stringify(cuerpo),
     })
   } catch {
     throw new ErrorApi(0, 'No se pudo conectar con el servidor (o tuvo un error interno). Verifique que el backend esté levantado y revise su consola.')
@@ -111,6 +115,34 @@ export async function descargar(ruta: string, nombre: string, { metodo = 'GET', 
   enlace.click()
   enlace.remove()
   URL.revokeObjectURL(url)
+}
+
+/**
+ * Pide un archivo (por ejemplo la foto de perfil del CU32) con el token de la sesión.
+ * Un <img src> no puede enviar la cabecera Authorization, así que se descarga como Blob.
+ */
+export async function obtenerBlob(ruta: string): Promise<Blob> {
+  const token = obtenerToken()
+  const cabeceras: Record<string, string> = {}
+  if (token) cabeceras.Authorization = `Bearer ${token}`
+  let respuesta: Response
+  try {
+    respuesta = await fetch(armarUrl(ruta), { headers: cabeceras })
+  } catch {
+    throw new ErrorApi(0, 'No se pudo conectar con el servidor.')
+  }
+  if (!respuesta.ok) {
+    if (respuesta.status === 401 && token) {
+      borrarToken()
+      window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA))
+    }
+    const datos = await respuesta.json().catch(() => null)
+    throw new ErrorApi(
+      respuesta.status,
+      typeof datos?.detalle === 'string' ? datos.detalle : 'No se pudo cargar la imagen.',
+    )
+  }
+  return respuesta.blob()
 }
 
 /** Mensaje legible de cualquier error (para mostrar en pantalla). */

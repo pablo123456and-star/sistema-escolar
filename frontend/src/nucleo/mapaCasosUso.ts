@@ -26,6 +26,7 @@ export const PAQUETES: Paquete[] = [
       { codigo: 'CU09', nombre: 'Consultar estudiantes/tutores relacionados', ruta: '/personas/cu09' },
       { codigo: 'CU10', nombre: 'Registrar docente', ruta: '/personas/docentes' },
       { codigo: 'CU11', nombre: 'Registrar personal administrativo', ruta: '/personas/cu11' },
+      { codigo: 'CU32', nombre: 'Actualizar foto de perfil (desde el menú del usuario)', ruta: '/perfil' },
     ],
   },
   {

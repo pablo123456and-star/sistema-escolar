@@ -15,6 +15,7 @@ import {
   CalendarCogIcon,
   CalendarDaysIcon,
   CalendarRangeIcon,
+  CameraIcon,
   ChevronDownIcon,
   ClipboardCheckIcon,
   DoorOpenIcon,
@@ -43,6 +44,7 @@ import {
   XIcon,
   type LucideIcon,
 } from 'lucide-react'
+import AvatarPerfil from '@/componentes/AvatarPerfil'
 import Confirmar from '@/componentes/Confirmar'
 import Escudo from '@/componentes/Escudo'
 import { Button } from '@/componentes/ui/button'
@@ -58,6 +60,7 @@ import { ETIQUETA_ROL } from '@/lib/formato'
 import { useSesion } from '@/nucleo/auth/contexto'
 import { useSolicitudesRecuperacion } from '@/paquetes/seguridad/api'
 import AsistenteVoz from '@/paquetes/asistente/componentes/AsistenteVoz'
+import DialogoFotoPerfil from '@/paquetes/seguridad/componentes/DialogoFotoPerfil'
 import DialogoPerfil from '@/paquetes/seguridad/componentes/DialogoPerfil'
 import type { Rol } from '@/paquetes/seguridad/schemas'
 
@@ -155,6 +158,7 @@ export default function LayoutPrincipal() {
   const [menuMovil, setMenuMovil] = useState(false)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [perfil, setPerfil] = useState(false)
+  const [foto, setFoto] = useState(false)
   const esAdmin = usuario?.rol === 'administrador'
   const solicitudes = useSolicitudesRecuperacion(esAdmin)
   const pendientes = solicitudes.data?.length ?? 0
@@ -264,9 +268,12 @@ export default function LayoutPrincipal() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="h-10 gap-2 px-2">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-white">
-                    <UserIcon className="size-4" />
-                  </span>
+                  <AvatarPerfil
+                    ci={usuario.ci}
+                    nombre={`${usuario.nombres} ${usuario.apellidos}`}
+                    tieneFoto={usuario.foto_perfil_url}
+                    className="size-8"
+                  />
                   <span className="hidden text-left leading-tight sm:block">
                     <span className="block text-sm font-medium">{usuario.nombres}</span>
                     <span className="block text-xs text-slate-500">{usuario.cargo ?? ETIQUETA_ROL[usuario.rol]}</span>
@@ -277,6 +284,9 @@ export default function LayoutPrincipal() {
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem onSelect={() => setPerfil(true)}>
                   <UserIcon /> Mi perfil
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setFoto(true)}>
+                  <CameraIcon /> Cambiar foto
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={() => setConfirmarSalida(true)}>
@@ -295,6 +305,7 @@ export default function LayoutPrincipal() {
       {/* CU28 - Asistente por voz (todos los roles; solo si el servidor lo tiene configurado) */}
       <AsistenteVoz />
       <DialogoPerfil abierto={perfil} onCambiar={setPerfil} />
+      <DialogoFotoPerfil abierto={foto} onCambiar={setFoto} />
       <Confirmar
         abierto={confirmarSalida}
         onCambiar={setConfirmarSalida}

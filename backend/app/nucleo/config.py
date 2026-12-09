@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     STRIPE_MONEDA: str = "bob"
     PAGO_EN_LINEA_CI: str = "PAGO-EN-LINEA"  # "cajero" de los pagos en línea (script 10_pago_en_linea.sql)
 
+    # Fotos de perfil (CU32). Si la ruta es relativa, se resuelve desde backend/.
+    DIRECTORIO_FOTOS_PERFIL: str = "static/uploads/perfiles"
+    FOTO_PERFIL_MAX_MB: int = 2
+
     # Asistente por voz (CU28) con Groq: vacío = asistente deshabilitado
     GROQ_API_KEY: str = ""
     GROQ_MODELO: str = "openai/gpt-oss-120b"           # modelo de chat con herramientas (tool calling)

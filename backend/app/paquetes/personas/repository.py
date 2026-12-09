@@ -414,3 +414,74 @@ async def usuario_cu05(sesion: AsyncSession, ci: str):
             {"ci": ci},
         )
     ).one_or_none()
+
+
+# ============================================================
+# CU32 - ACTUALIZAR FOTO DE PERFIL
+# ============================================================
+async def persona_foto(sesion: AsyncSession, ci: str):
+    """Datos mínimos de la persona y la ruta de su foto (None si no existe)."""
+    return (
+        await sesion.execute(
+            select(
+                Persona.ci, Persona.nombre_persona, Persona.apellidos,
+                Persona.foto_perfil_url, Persona.estado_persona,
+            ).where(Persona.ci == ci)
+        )
+    ).one_or_none()
+
+
+async def es_estudiante(sesion: AsyncSession, ci: str) -> bool:
+    return bool(await sesion.scalar(select(exists().where(Estudiante.ci_estudiante == ci))))
+
+
+async def actualizar_foto_perfil(sesion: AsyncSession, ci: str, url: str | None) -> bool:
+    persona = await sesion.get(Persona, ci)
+    if persona is None:
+        return False
+    persona.foto_perfil_url = url
+    await sesion.flush()
+    return True
+
+
+async def puede_ver_foto(sesion: AsyncSession, rol: str, ci_usuario: str, id_gestion: int | None,
+                          ci_destino: str) -> bool:
+    """Visibilidad de una foto: propia, administrador, o estudiante visible para profesor/tutor.
+
+    Un estudiante solo ve su propia foto (los tutores de la lista se muestran con iniciales).
+    """
+    if ci_usuario == ci_destino:
+        return True
+    if rol == "administrador":
+        return True
+    if rol in ("profesor", "tutor"):
+        return await estudiante_visible_cu07(sesion, rol, ci_usuario, id_gestion, ci_destino)
+    return False
+
+
+async def estudiante_con_examen_cercano(sesion: AsyncSession, ci: str, id_gestion: int) -> bool:
+    """¿El estudiante tiene un examen hoy o mañana en la gestión abierta?
+
+    No hay tabla de exámenes por materia: el calendario escolar (CU31) marca los días de
+    examen para toda la institución, así que se aplica a los inscritos activos de la gestión.
+    """
+    return bool(
+        await sesion.scalar(
+            text(
+                """SELECT EXISTS (
+                       SELECT 1
+                         FROM evento_calendario ev
+                        WHERE ev.id_gestion_evento = :g
+                          AND ev.tipo_evento = 'examenes'
+                          AND ev.fecha_inicio_evento <= CURRENT_DATE + 1
+                          AND ev.fecha_fin_evento >= CURRENT_DATE
+                          AND EXISTS (SELECT 1
+                                        FROM inscripcion i
+                                       WHERE i.ci_estudiante_inscripcion = :ci
+                                         AND i.id_gestion_inscripcion = :g
+                                         AND i.estado_inscripcion = 'activa')
+                   )"""
+            ),
+            {"ci": ci, "g": id_gestion},
+        )
+    )

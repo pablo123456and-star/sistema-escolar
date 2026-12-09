@@ -18,9 +18,14 @@ export type Perfil = {
   email: string | null
   cargo: string | null
   ultimo_acceso: string | null
+  foto_perfil_url: string | null
 }
 
 export type Sesion = { token: string; expira: string; usuario: Perfil }
+
+// ---- CU32 -------------------------------------------------------------------
+export type FotoPerfil = { ci: string; foto_perfil_url: string | null }
+export type EstadoFotoPerfil = FotoPerfil & { puede_cambiar: boolean; motivo: string | null }
 
 export type ResumenInicio = {
   usuarios_activos: number

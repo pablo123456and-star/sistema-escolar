@@ -20,7 +20,8 @@
  */
 import { useState, type FormEvent } from 'react'
 import { SearchIcon, UserIcon } from 'lucide-react'
-import { AvatarIniciales, Campo, EncabezadoPagina, FilaMensaje, InsigniaEstado, Paginacion } from '@/componentes/comunes'
+import AvatarPerfil from '@/componentes/AvatarPerfil'
+import { Campo, EncabezadoPagina, FilaMensaje, InsigniaEstado, Paginacion } from '@/componentes/comunes'
 import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/componentes/ui/select'
@@ -152,7 +153,7 @@ function VistaProfesor() {
                       e.ci === elegido && 'bg-blue-50 hover:bg-blue-50',
                     )}
                   >
-                    <AvatarIniciales nombre={nombreCompleto(e)} />
+                    <AvatarPerfil ci={e.ci} nombre={nombreCompleto(e)} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{e.apellidos}, {e.nombre_persona}</p>
                       <p className="truncate text-xs text-slate-500">{e.curso ?? 'Sin curso'}</p>
@@ -192,6 +193,7 @@ function Relacionados({
   mostrarPersona?: boolean
   onCambiarTipo?: () => void
 }) {
+  const { usuario } = useSesion()
   const consulta = useRelacionados(ci, tipo)
   const datos = consulta.data
   const verTutores = tipo === 'estudiante'
@@ -238,7 +240,11 @@ function Relacionados({
               <TableRow key={r.ci}>
                 <TableCell className="pl-4">
                   <div className="flex items-center gap-3">
-                    <AvatarIniciales nombre={r.nombre_completo} />
+                    <AvatarPerfil
+                      ci={r.ci}
+                      nombre={r.nombre_completo}
+                      tieneFoto={usuario?.rol === 'estudiante' && r.ci !== usuario.ci ? null : undefined}
+                    />
                     <div className="min-w-0">
                       <p className="font-medium">{r.nombre_completo}</p>
                       <p className="text-xs text-slate-500">C.I. {documento(r.ci)}</p>

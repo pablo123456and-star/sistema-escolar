@@ -41,7 +41,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from 'cn'
-import { AvatarIniciales, Campo, EncabezadoPagina, InsigniaEstado, Paginacion } from '@/componentes/comunes'
+import AvatarPerfil from '@/componentes/AvatarPerfil'
+import { Campo, EncabezadoPagina, InsigniaEstado, Paginacion } from '@/componentes/comunes'
 import { Button } from '@/componentes/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'
 import { Input } from '@/componentes/ui/input'
@@ -206,9 +207,10 @@ function FilaEstudiante({ e, activo, onClick }: { e: EstudianteSeguimiento; acti
           activo && 'bg-blue-50 hover:bg-blue-50',
         )}
       >
-        <AvatarIniciales
+        <AvatarPerfil
+          ci={e.ci}
           nombre={nombreCompleto(e)}
-          className={e.sexo === 'F' ? 'bg-rose-100 text-rose-700' : e.sexo === 'M' ? 'bg-sky-100 text-sky-700' : undefined}
+          colorIniciales={e.sexo === 'F' ? 'bg-rose-100 text-rose-700' : e.sexo === 'M' ? 'bg-sky-100 text-sky-700' : undefined}
         />
         <div className="min-w-0 flex-1">
           <p className={cn('truncate text-sm font-medium', e.estado_persona !== 'activo' && 'text-slate-400 line-through')}>
@@ -257,7 +259,7 @@ function Ficha({ ci }: { ci: string }) {
     <div className="rounded-xl border bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <AvatarIniciales nombre={nombreCompleto(f)} className="size-11 text-sm" />
+          <AvatarPerfil ci={f.ci} nombre={nombreCompleto(f)} className="size-11 text-sm" />
           <div>
             <h2 className="text-lg font-semibold text-slate-900">{nombreCompleto(f)}</h2>
             <p className="text-sm text-slate-500">

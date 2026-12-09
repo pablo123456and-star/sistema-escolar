@@ -63,7 +63,7 @@ async def perfil(sesion: AsyncSession, id_usuario: int):
         select(
             Usuario.id_usuario, Usuario.nombre_usuario, Rol.nombre_rol.label("rol"), Persona.ci,
             Persona.nombre_persona.label("nombres"), Persona.apellidos, Persona.email,
-            Administrativo.cargo, Usuario.ultimo_acceso,
+            Persona.foto_perfil_url, Administrativo.cargo, Usuario.ultimo_acceso,
         )
         .join(Rol, Rol.id_rol == Usuario.id_rol_usuario)
         .join(Persona, Persona.ci == Usuario.ci_persona)

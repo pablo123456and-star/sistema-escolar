@@ -24,6 +24,7 @@ class Persona(Base):
     direccion: Mapped[str | None] = mapped_column(String(150))
     telefono: Mapped[str | None] = mapped_column(String(20))
     email: Mapped[str | None] = mapped_column(String(100))
+    foto_perfil_url: Mapped[str | None] = mapped_column(String(255))
     estado_persona: Mapped[str] = mapped_column(String(20), server_default="activo")
     creado_en: Mapped[datetime] = mapped_column(server_default="now()")
     actualizado_en: Mapped[datetime] = mapped_column(server_default="now()")

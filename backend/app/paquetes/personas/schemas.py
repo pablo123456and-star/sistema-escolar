@@ -426,3 +426,18 @@ class PersonaFichaSalida(PersonaBuscadaSalida):
     usuario: UsuarioPersonaSalida | None
     inscripcion: InscripcionActualSalida | None
     es_usuario_actual: bool
+
+
+# ============================================================
+# CU32 - ACTUALIZAR FOTO DE PERFIL
+# ============================================================
+class FotoPerfilSalida(BaseModel):
+    """Ruta de la foto después de subirla o reemplazarla."""
+    ci: str
+    foto_perfil_url: str | None
+
+
+class EstadoFotoPerfilSalida(FotoPerfilSalida):
+    """Estado de la foto propia: si existe y si en este momento se puede cambiar."""
+    puede_cambiar: bool
+    motivo: str | None = None
