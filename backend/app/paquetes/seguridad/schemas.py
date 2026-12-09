@@ -28,6 +28,7 @@ class PerfilSalida(BaseModel):
     email: str | None
     cargo: str | None
     ultimo_acceso: datetime | None
+    foto_perfil_url: str | None = None
 
 
 class SesionSalida(BaseModel):

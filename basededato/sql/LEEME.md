@@ -73,6 +73,7 @@ Antes estas reglas eran triggers o procedimientos. Ahora cada una va en el `poli
 | Pago: cajero administrativo, recibo correlativo, fecha no futura, no cobrar dos veces | CU25 (administracion) |
 | Inventario: el stock solo cambia con movimientos (no se editan, se corrigen con otro), salida ≤ stock, alerta de stock bajo | CU26 (administracion) |
 | Quién publica comunicados a quién | CU27 (administracion) |
+| Foto de perfil: formato/tamaño, sin cambios el día del examen ni el anterior, visibilidad por rol | CU32 (personas) |
 
 ---
 
@@ -93,6 +94,7 @@ Los scripts se ejecutan **en este orden**:
 | 9 | `09_seguridad_bloqueos_recuperacion.sql` (bloqueo temporal y recuperación de contraseña) |
 | 10 | `10_pago_en_linea.sql` (administrativo "Pagos en línea" del CU25) |
 | 11 | `11_inventario_stock_minimo.sql` (stock mínimo de cada bien, CU26) |
+| 12 | `12_cu32_foto_perfil.sql` (foto de perfil, CU32) |
 
 ### En tu PostgreSQL local (para desarrollar)
 

@@ -18,6 +18,9 @@ desktop.ini
 # Herramienta de túnel para exponer el sitio en desarrollo
 ngrok.exe
 
+# CU32: fotos de perfil subidas por los usuarios (no se versionan)
+backend/static/uploads/
+
 # (backend/ y frontend/ tienen además su propio .gitignore: .venv, node_modules, dist…)
 Backend.bat
 Frontend.bat

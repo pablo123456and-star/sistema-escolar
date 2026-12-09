@@ -9,6 +9,9 @@ sqlalchemy[asyncio]==2.1.1
 asyncpg==0.31.0
 pyjwt[crypto]==2.15.0
 bcrypt==5.0.0
+# Fotos de perfil (CU32): validación de imágenes y carga multipart
+pillow==13.0.0
+python-multipart==0.0.34
 # Reportes: Excel (.xlsx) y PDF
 openpyxl==3.1.5
 fpdf2==2.9.0

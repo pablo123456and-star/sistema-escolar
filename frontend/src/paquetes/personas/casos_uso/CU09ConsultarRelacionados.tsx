@@ -20,7 +20,8 @@
  */
 import { useState, type FormEvent } from 'react'
 import { SearchIcon, UserIcon } from 'lucide-react'
-import { AvatarIniciales, Campo, EncabezadoPagina, FilaMensaje, InsigniaEstado, Paginacion } from '@/componentes/comunes'
+import AvatarPerfil from '@/componentes/AvatarPerfil'
+import { Campo, EncabezadoPagina, FilaMensaje, InsigniaEstado, Paginacion } from '@/componentes/comunes'
 import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/componentes/ui/select'
@@ -31,7 +32,7 @@ import { cn } from 'cn'
 import { ErrorApi, mensajeError } from '@/nucleo/api'
 import { useSesion } from '@/nucleo/auth/contexto'
 import { useEstudiantesSeguimiento, useRelacionados } from '../api'
-import type { TipoRelacionado } from '../schemas'
+import type { EstudianteSeguimiento, TipoRelacionado } from '../schemas'
 
 const OTRO_TIPO: Record<TipoRelacionado, TipoRelacionado> = { estudiante: 'tutor', tutor: 'estudiante' }
 
@@ -110,7 +111,7 @@ const TAMANO = 8
 function VistaProfesor() {
   const [busqueda, setBusqueda] = useState('')
   const [pagina, setPagina] = useState(1)
-  const [elegido, setElegido] = useState<string | null>(null)
+  const [elegido, setElegido] = useState<EstudianteSeguimiento | null>(null)
   const lista = useEstudiantesSeguimiento({ q: useRetardo(busqueda), pagina, tamano: TAMANO })
 
   return (
@@ -145,14 +146,14 @@ function VistaProfesor() {
                 <li key={e.ci}>
                   <button
                     type="button"
-                    onClick={() => setElegido(e.ci)}
-                    aria-current={e.ci === elegido}
+                    onClick={() => setElegido(e)}
+                    aria-current={e.ci === elegido?.ci}
                     className={cn(
                       'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-slate-50',
-                      e.ci === elegido && 'bg-blue-50 hover:bg-blue-50',
+                      e.ci === elegido?.ci && 'bg-blue-50 hover:bg-blue-50',
                     )}
                   >
-                    <AvatarIniciales nombre={nombreCompleto(e)} />
+                    <AvatarPerfil ci={e.ci} nombre={nombreCompleto(e)} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{e.apellidos}, {e.nombre_persona}</p>
                       <p className="truncate text-xs text-slate-500">{e.curso ?? 'Sin curso'}</p>
@@ -167,14 +168,54 @@ function VistaProfesor() {
           )}
         </div>
         {elegido ? (
-          <Relacionados key={elegido} ci={elegido} tipo="estudiante" mostrarPersona />
+          <div className="space-y-5">
+            <FichaEstudiante estudiante={elegido} />
+            <div className="space-y-2">
+              <div className="px-1">
+                <h3 className="font-semibold text-slate-800">Tutores y contactos</h3>
+                <p className="text-sm text-slate-500">Padres o tutores registrados para este estudiante.</p>
+              </div>
+              <Relacionados key={elegido.ci} ci={elegido.ci} tipo="estudiante" />
+            </div>
+          </div>
         ) : (
-          <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-white p-8 text-center text-slate-500">
-            <UserIcon className="size-8 text-slate-300" />
+          <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-white p-8 text-center text-slate-500">
+            <span className="flex size-16 items-center justify-center rounded-full bg-slate-100">
+              <UserIcon className="size-8 text-slate-400" />
+            </span>
             <p className="font-medium text-slate-700">Elija un estudiante</p>
-            <p className="text-sm">Verá a sus padres o tutores con su teléfono.</p>
+            <p className="max-w-xs text-sm">Seleccione un estudiante de la lista para ver su foto, su curso y los datos de sus padres o tutores.</p>
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+// ---- Ficha grande del estudiante elegido por el profesor -------------------------------
+function FichaEstudiante({ estudiante }: { estudiante: EstudianteSeguimiento }) {
+  const nombre = nombreCompleto(estudiante)
+  return (
+    <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="bg-gradient-to-br from-sky-50 via-white to-emerald-50 px-6 py-8">
+        <div className="flex flex-col items-center gap-6 text-center xl:flex-row xl:text-left">
+          <AvatarPerfil
+            ci={estudiante.ci}
+            nombre={nombre}
+            className="size-[150px] text-5xl shadow-lg ring-4 ring-white xl:size-[200px] xl:text-6xl"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wide text-sky-700 uppercase">Estudiante</p>
+            <h2 className="mt-1 text-2xl font-bold break-words text-slate-900 sm:text-3xl">{nombre}</h2>
+            <p className="mt-2 text-base font-medium text-slate-600">{estudiante.curso ?? 'Sin curso'}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 xl:justify-start">
+              <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+                C.I. {documento(estudiante.ci)}
+              </span>
+              <InsigniaEstado estado={estudiante.estado_persona} />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -192,6 +233,7 @@ function Relacionados({
   mostrarPersona?: boolean
   onCambiarTipo?: () => void
 }) {
+  const { usuario } = useSesion()
   const consulta = useRelacionados(ci, tipo)
   const datos = consulta.data
   const verTutores = tipo === 'estudiante'
@@ -238,7 +280,11 @@ function Relacionados({
               <TableRow key={r.ci}>
                 <TableCell className="pl-4">
                   <div className="flex items-center gap-3">
-                    <AvatarIniciales nombre={r.nombre_completo} />
+                    <AvatarPerfil
+                      ci={r.ci}
+                      nombre={r.nombre_completo}
+                      tieneFoto={usuario?.rol === 'estudiante' && r.ci !== usuario.ci ? null : undefined}
+                    />
                     <div className="min-w-0">
                       <p className="font-medium">{r.nombre_completo}</p>
                       <p className="text-xs text-slate-500">C.I. {documento(r.ci)}</p>

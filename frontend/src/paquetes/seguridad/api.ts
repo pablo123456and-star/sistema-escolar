@@ -5,7 +5,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Pagina } from '@/nucleo/api'
 import type {
+  EstadoFotoPerfil,
   FiltrosBitacora,
+  FotoPerfil,
   OpcionesBitacora,
   Perfil,
   Permiso,
@@ -46,6 +48,38 @@ export const seguridadApi = {
 
 export function useResumenInicio() {
   return useQuery({ queryKey: ['seguridad', 'inicio'], queryFn: () => api<ResumenInicio>(`${S}/inicio`) })
+}
+
+// ---- CU32 -------------------------------------------------------------------
+const P = '/perfil'
+
+function formularioFoto(archivo: File) {
+  const datos = new FormData()
+  datos.append('archivo', archivo)
+  return datos
+}
+
+export const perfilApi = {
+  estado: () => api<EstadoFotoPerfil>(`${P}/foto/estado`),
+  subir: (archivo: File) => api<FotoPerfil>(`${P}/foto`, { metodo: 'POST', cuerpo: formularioFoto(archivo) }),
+  cambiarDe: (ci: string, archivo: File) =>
+    api<FotoPerfil>(`${P}/foto/${ci}`, { metodo: 'PUT', cuerpo: formularioFoto(archivo) }),
+}
+
+export function useEstadoFotoPerfil(habilitado = true) {
+  return useQuery({
+    queryKey: ['perfil', 'foto-estado'],
+    queryFn: perfilApi.estado,
+    enabled: habilitado,
+  })
+}
+
+export function useSubirFotoPerfil() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (archivo: File) => perfilApi.subir(archivo),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['perfil'] }),
+  })
 }
 
 // ---- CU02 -------------------------------------------------------------------
